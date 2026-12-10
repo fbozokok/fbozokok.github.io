@@ -680,6 +680,13 @@ tr.picked{background:#fff5f5!important}
 .set-in{display:flex;align-items:center;gap:8px}.set-in .inp{width:100px}
 .set-col{grid-template-columns:1fr}
 .set-col textarea{width:100%}
+.ds-form .tbl-wrap{max-height:520px;margin:4px 0 14px;border:1px solid var(--line);border-radius:10px}
+.ds-tbl{width:100%;border-collapse:collapse}.ds-tbl thead th{position:sticky;top:0;background:var(--card,#fff);z-index:1}
+.ds-tbl td,.ds-tbl th{padding:9px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.ds-tbl tr[hidden]{display:none}
+.ds-ck{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink-2);font-size:12.5px}
+.ds-ck input{width:17px;height:17px;accent-color:#c8102e;cursor:pointer}
+.ds-ck input:checked+span{color:var(--ink);font-weight:650}
 
 @media (max-width:1100px){.stats-6{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:860px){
@@ -1016,6 +1023,29 @@ const TOPICS = {
   }
 };
 
+// Yemekhane ve kantin her yurtta var. Diğer işletmeler yalnızca sözleşmesi olan yurtlarda görünür.
+// Anahtarlar: camasirhane, kirtasiye, kuafor (kız yurdunda "Kuaför", erkek yurdunda "Berber" olarak görünür)
+const OPTIONAL_SERVICES = [['camasirhane', 'Çamaşırhane'], ['kirtasiye', 'Kırtasiye'], ['kuafor', 'Kuaför / Berber']];
+// Başlangıç ayarı: Yurt müdürlükleri diğer işletmeler sözleşme dönemleri tablosu (Aralık 2026)
+const DORM_SERVICES_SEED = {
+  'Mimar Sinan Erkek Öğrenci Yurdu': ['camasirhane', 'kuafor'],
+  'Atatürk Kız Öğrenci Yurdu': ['kuafor'],
+  'Cerrah Mehmet Paşa Erkek Öğrenci Yurdu': ['camasirhane', 'kuafor'],
+  'Haydar Aliyev Erkek Öğrenci Yurdu': ['kuafor'],
+  'Kanuni Sultan Süleyman Erkek Öğrenci Yurdu': ['camasirhane', 'kuafor'],
+  'Gülbahar Hatun Kız Öğrenci Yurdu': ['kuafor'],
+  'Fatih Sultan Mehmet Erkek Öğrenci Yurdu': ['camasirhane', 'kuafor'],
+  'Prof. Dr. Halil İnalcık Kız Öğrenci Yurdu': ['camasirhane']
+};
+const areasFor = (gender, services) => {
+  const sv = Array.isArray(services) ? services : [];
+  const a = ['Yemekhane', 'Kantin'];
+  if (sv.includes('camasirhane')) a.push('Çamaşırhane');
+  if (sv.includes('kirtasiye')) a.push('Kırtasiye');
+  if (sv.includes('kuafor')) a.push(gender === 'Kız' ? 'Kuaför' : 'Berber');
+  return a;
+};
+
 const topicsFor = (type, area) => (TOPICS[type] && TOPICS[type][area]) || [];
 
 const STATUSES = ['Yeni', 'İnceleniyor', 'İşleticiye iletildi', 'Sonuçlandı'];
@@ -1047,13 +1077,13 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
-const DATA = { ALLERGENS, DEFAULT_SETTINGS, DORMS, dormGender, TYPES, SERVICE_AREAS, ALL_AREAS, MEALS, TOPICS, topicsFor, STATUSES, ROLES };
+const DATA = { OPTIONAL_SERVICES, DORM_SERVICES_SEED, areasFor, ALLERGENS, DEFAULT_SETTINGS, DORMS, dormGender, TYPES, SERVICE_AREAS, ALL_AREAS, MEALS, TOPICS, topicsFor, STATUSES, ROLES };
 </script>
 <script>const MENU_SEED = {};</script>
 <script>// ================= DEMO SUNUCU: gerçek sunucunun kurallarını tarayıcı içinde taklit eder =================
 const MockServer = (() => {
-  const { DORMS, dormGender, TYPES, SERVICE_AREAS, ALL_AREAS, MEALS, topicsFor, STATUSES, ROLES } = DATA;
-  const KEY = 'yss-demo-v6';
+  const { DORMS, dormGender, DORM_SERVICES_SEED, OPTIONAL_SERVICES, areasFor, TYPES, SERVICE_AREAS, ALL_AREAS, MEALS, topicsFor, STATUSES, ROLES } = DATA;
+  const KEY = 'yss-demo-v7';
   const MKEY = 'yss-demo-link-menus-v1';
   const MENU_LABEL = { kahvalti: 'Kahvaltı', aksam: 'Akşam yemeği' };
   let menus;
@@ -1071,9 +1101,9 @@ const MockServer = (() => {
   function seed() {
     let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     const pick = a => a[Math.floor(rnd() * a.length)];
-    const dorms = DORMS.map((name, i) => ({ id: i + 1, name, gender: dormGender(name) }));
+    const dorms = DORMS.map((name, i) => ({ id: i + 1, name, gender: dormGender(name), services: DORM_SERVICES_SEED[name] || [] }));
     const users = [
-      { id: 1, username: 'kurucu', password: '63e709d5157dcca0ffe29227c6a951f5', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
+      { id: 1, username: 'kurucu', password: '7e960b049bf470b0791c7a0745cdab74', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
       { id: 2, username: 'yonetici', password: 'demo1234', full_name: 'Ali Yönetici', role: 'admin', business: null, active: 1, dorms: [] },
       { id: 3, username: 'diyetisyen', password: 'demo1234', full_name: 'Dyt. Zeynep Kaya', role: 'dietitian', business: null, active: 1, dorms: [1, 2, 3, 4] },
       { id: 4, username: 'diyetisyen2', password: 'demo1234', full_name: 'Dyt. Emre Şahin', role: 'dietitian', business: null, active: 1, dorms: [6, 7, 8] },
@@ -1092,7 +1122,7 @@ const MockServer = (() => {
     for (let i = 0; i < 260; i++) {
       const dorm = rnd() < 0.75 ? dorms[pick(hot) - 1] : pick(dorms);
       const r = rnd(); const type = r < 0.42 ? 'Sorun bildirimi' : r < 0.62 ? 'Talep' : r < 0.8 ? 'Öneri' : 'Memnuniyet';
-      const areas = SERVICE_AREAS[dorm.gender]; const area = rnd() < 0.6 ? 'Yemekhane' : rnd() < 0.6 ? 'Kantin' : areas[2 + Math.floor(rnd() * (areas.length - 2))];
+      const areas = areasFor(dorm.gender, dorm.services); const area = areas.length < 3 || rnd() < 0.6 ? (rnd() < 0.7 ? 'Yemekhane' : 'Kantin') : areas[2 + Math.floor(rnd() * (areas.length - 2))];
       const name = NAMES.filter(n => (dorm.gender === 'Kız') === !['Mehmet', 'Ahmet', 'Emre', 'Can', 'Burak'].includes(n.split(' ')[0]));
       reports.push({
         id: 0, created_at: toStr(new Date(now - Math.floor(Math.pow(rnd(), 0.85) * 300 * 864e5))), student_name: pick(name), dorm_id: dorm.id, type, service_area: area,
@@ -1220,7 +1250,7 @@ const MockServer = (() => {
   async function handle(method, path, q, body) {
     // ---- herkese açık
     if (method === 'GET' && path === '/api/meta') {
-      return OK({ dorms: [...db.dorms].sort((a, b) => a.name.localeCompare(b.name, 'tr')), types: TYPES, serviceAreas: SERVICE_AREAS, meals: MEALS, topics: DATA.TOPICS });
+      return OK({ dorms: [...db.dorms].map(x => ({ id: x.id, name: x.name, gender: x.gender, areas: areasFor(x.gender, x.services) })).sort((a, b) => a.name.localeCompare(b.name, 'tr')), types: TYPES, serviceAreas: SERVICE_AREAS, meals: MEALS, topics: DATA.TOPICS });
     }
     if (method === 'POST' && path === '/api/reports') {
       const g = k => (body.get(k) ?? '') + '';
@@ -1230,7 +1260,7 @@ const MockServer = (() => {
       if (name.length < 3) return E(400, 'Ad soyad girilmeli.');
       if (!dorm) return E(400, 'Geçerli bir yurt seçilmeli.');
       if (!TYPES.includes(type)) return E(400, 'Bildirim türü seçilmeli.');
-      if (!SERVICE_AREAS[dorm.gender].includes(area)) return E(400, 'Hizmet alanı seçilmeli.');
+      if (!areasFor(dorm.gender, dorm.services).includes(area)) return E(400, 'Bu yurtta seçilen hizmet alanı bulunmuyor.');
       if (!topicsFor(type, area).includes(topic)) return E(400, 'Konu başlığı seçilmeli.');
       if (message.length < 5) return E(400, 'Açıklama yazılmalı.');
       if (area !== 'Yemekhane' || !MEALS.includes(meal)) meal = null;
@@ -1417,6 +1447,12 @@ const MockServer = (() => {
         const k = body.date + '|' + body.meal;
         if (!items.length) { delete db.menuDays[k]; audit(u, 'menu_day_delete', 'menu_day', null, `${body.date} ${MENU_LABEL[body.meal]}`); save(); return OK({ ok: true, deleted: true }); }
         db.menuDays[k] = { date: body.date, meal: body.meal, items, note: clean(body.note, 200) || null }; audit(u, 'menu_day_save', 'menu_day', null, `${body.date} ${MENU_LABEL[body.meal]}: ${items.map(i => i.name).join(', ')}`); save(); return OK({ ok: true });
+      }
+      if (method === 'GET' && path === '/api/admin/dorm-services') return OK({ services: OPTIONAL_SERVICES, dorms: [...db.dorms].map(x => ({ id: x.id, name: x.name, gender: x.gender, services: x.services || [] })).sort((a, b) => a.name.localeCompare(b.name, 'tr')) });
+      if (method === 'PUT' && path === '/api/admin/dorm-services') {
+        const keys = OPTIONAL_SERVICES.map(x => x[0]); let n = 0;
+        (body.dorms || []).forEach(x => { const dm = dormById(Number(x.id)); if (!dm) return; const sv = keys.filter(k => (x.services || []).includes(k)); if (JSON.stringify(sv) !== JSON.stringify(dm.services || [])) { dm.services = sv; n++; } });
+        if (n) audit(u, 'dorm_services', 'dorm', null, n + ' yurdun işletmeleri güncellendi'); save(); return OK({ ok: true, changed: n });
       }
       if (method === 'GET' && path === '/api/admin/settings') return OK({ ...db.settings });
       if (method === 'PUT' && path === '/api/admin/settings') {
@@ -1621,6 +1657,7 @@ const MockServer = (() => {
   }
   reset();
 
+  const dormAreas = () => { const x = meta.dorms.find(y => y.id === d.dorm_id); return (x && x.areas) || ['Yemekhane', 'Kantin']; };
   const dormsOf = g => meta.dorms.filter(x => x.gender === g);
   const dormName = () => (meta.dorms.find(x => x.id === d.dorm_id) || {}).name || '';
   const topicsFor = () => (meta.topics[d.type] || {})[d.area] || [];
@@ -1682,7 +1719,7 @@ const MockServer = (() => {
     h += '</div>';
     if (d.type && !editing.type) {
       h += `<div class="section"><p class="section-title"><span class="num">2</span>${T('Hizmet alanı')}</p>`;
-      if (isOpen('area')) h += `<div class="chips">${meta.serviceAreas[d.gender].map(a => `<button type="button" class="chip" data-set="area" data-value="${esc(a)}" aria-pressed="${d.area === a}">${esc(T(a))}</button>`).join('')}</div>`;
+      if (isOpen('area')) h += `<div class="chips">${dormAreas().map(a => `<button type="button" class="chip" data-set="area" data-value="${esc(a)}" aria-pressed="${d.area === a}">${esc(T(a))}</button>`).join('')}</div>`;
       else h += picked(T('Hizmet alanı'), T(d.area), 'area', tile(0, 3, d.type));
       h += '</div>';
       if (d.area && !editing.area) {
@@ -1755,6 +1792,7 @@ const MockServer = (() => {
         if (f === 'area') { d.topic = ''; if (v !== 'Yemekhane') d.meal = ''; }
       }
       d[f] = v; editing[f] = false;
+      if ((f === 'dorm_id' || f === 'gender') && d.area && !dormAreas().includes(d.area)) { d.area = ''; d.topic = ''; d.meal = ''; }
       if (f === 'dorm_id') { try { localStorage.setItem('yss-dorm', String(v)); } catch {} }
       render();
       const next = c.querySelector('.section:last-of-type');
@@ -2577,7 +2615,7 @@ const MockServer = (() => {
   // ------------------------------------------------------------ İŞLEM GEÇMİŞİ
   const AUDIT_LBL = { login: 'Giriş yaptı', login_failed: 'Hatalı giriş denemesi', password_change: 'Şifresini değiştirdi', status: 'Bildirim durumu', public_note: 'Öğrenci notu', forward: 'İşleticiye iletti', operator_reply: 'İşletici cevabı', flag: 'Spam işareti',
     user_create: 'Kullanıcı oluşturdu', user_update: 'Kullanıcıyı güncelledi', user_block: 'Kullanıcıyı engelledi', menu_upload: 'Menü resmi yükledi', menu_delete: 'Menü resmini kaldırdı', menu_day_save: 'Günlük menü', menu_day_delete: 'Günlük menüyü sildi',
-    survey_create: 'Anket oluşturdu', survey_update: 'Anketi güncelledi', survey_delete: 'Anketi sildi', settings: 'Ayarları değiştirdi', retention: 'Otomatik veri silme' };
+    survey_create: 'Anket oluşturdu', survey_update: 'Anketi güncelledi', survey_delete: 'Anketi sildi', settings: 'Ayarları değiştirdi', dorm_services: 'Yurt işletmelerini değiştirdi', retention: 'Otomatik veri silme' };
   S.au = { page: 1, action: '' };
   async function viewAudit() {
     const A = S.au, v = $('#view');
@@ -2597,7 +2635,7 @@ const MockServer = (() => {
   // ------------------------------------------------------------ AYARLAR
   async function viewSettings() {
     const v = $('#view');
-    v.innerHTML = `<div class="page-head"><div><h1>Ayarlar</h1><p>Çözüm süresi hedefi, kişisel verilerin saklama süresi ve hazır öğrenci cevapları.</p></div></div><div id="setBody"><div class="card empty">Yükleniyor…</div></div>`;
+    v.innerHTML = `<div class="page-head"><div><h1>Ayarlar</h1><p>Çözüm süresi hedefi, kişisel verilerin saklama süresi, hazır öğrenci cevapları ve yurtlardaki işletmeler.</p></div></div><div id="setBody"><div class="card empty">Yükleniyor…</div></div>`;
     let st; try { st = await api('/admin/settings'); } catch (e) { if (e.message !== '401' && $('#setBody')) $('#setBody').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
     if (!$('#setBody')) return;
     $('#setBody').innerHTML = `<form class="card set-form" id="setForm">
@@ -2609,6 +2647,30 @@ const MockServer = (() => {
       e.preventDefault(); $('#sErr').textContent = '';
       try { await api('/admin/settings', { method: 'PUT', body: { sla_hours: Number($('#sSla').value), retention_months: Number($('#sRet').value), note_templates: $('#sTpl').value.split('\n').map(x => x.trim()).filter(Boolean) } }); S.templates = null; toast('Ayarlar kaydedildi.'); }
       catch (x) { if (x.message !== '401') $('#sErr').textContent = x.message; }
+    });
+    loadDormServices();
+  }
+
+  // Yurtlardaki işletmeler: öğrenci formunda yalnızca işaretli işletmeler görünür
+  async function loadDormServices() {
+    const box = document.createElement('div'); box.id = 'dsBody'; box.style.marginTop = '18px';
+    $('#setBody') && $('#setBody').appendChild(box);
+    let ds; try { ds = await api('/admin/dorm-services'); } catch (e) { if (e.message !== '401' && $('#dsBody')) $('#dsBody').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+    if (!$('#dsBody')) return;
+    const col = (k, g) => k === 'kuafor' ? (g === 'Kız' ? 'Kuaför' : 'Berber') : ds.services.find(x => x[0] === k)[1];
+    $('#dsBody').innerHTML = `<form class="card set-form ds-form" id="dsForm">
+      <div class="set-row set-col"><div><h3>Yurtlardaki işletmeler</h3><p>Yemekhane ve kantin her yurtta görünür. Çamaşırhane, kırtasiye ve kuaför/berber yalnızca işaretli yurtlarda öğrenci formunda çıkar; kız yurtlarında “Kuaför”, erkek yurtlarında “Berber” adıyla görünür. Sözleşme değişince buradan güncelleyin.</p></div>
+      <input class="inp" id="dsQ" type="search" placeholder="Yurt ara…" style="max-width:280px"></div>
+      <div class="tbl-wrap"><table class="ds-tbl"><thead><tr><th>Yurt</th>${ds.services.map(x => `<th class="num">${esc(x[1])}</th>`).join('')}</tr></thead><tbody>
+      ${ds.dorms.map(dm => `<tr data-dsid="${dm.id}" data-name="${esc(dm.name.toLocaleLowerCase('tr'))}"><td>${esc(dm.name)}</td>${ds.services.map(x => `<td class="num"><label class="ds-ck"><input type="checkbox" data-k="${x[0]}" ${dm.services.includes(x[0]) ? 'checked' : ''} aria-label="${esc(dm.name)}: ${esc(col(x[0], dm.gender))}"><span>${esc(col(x[0], dm.gender))}</span></label></td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <p class="err" id="dsErr"></p><div><button class="btn btn-p">İşletmeleri kaydet</button></div></form>`;
+    $('#dsQ').addEventListener('input', e => { const q = e.target.value.toLocaleLowerCase('tr').trim(); document.querySelectorAll('#dsForm tr[data-dsid]').forEach(tr => { tr.hidden = !!q && !tr.dataset.name.includes(q); }); });
+    $('#dsForm').addEventListener('submit', async e => {
+      e.preventDefault(); $('#dsErr').textContent = '';
+      const dorms = [...document.querySelectorAll('#dsForm tr[data-dsid]')].map(tr => ({ id: Number(tr.dataset.dsid), services: [...tr.querySelectorAll('input:checked')].map(i => i.dataset.k) }));
+      try { const r = await api('/admin/dorm-services', { method: 'PUT', body: { dorms } }); toast(r.changed ? `${r.changed} yurdun işletmeleri kaydedildi.` : 'Değişiklik yok.'); }
+      catch (x) { if (x.message !== '401') $('#dsErr').textContent = x.message; }
     });
   }
 
