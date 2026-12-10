@@ -99,7 +99,7 @@ textarea.input{min-height:150px;resize:vertical;line-height:1.55}
 .tile[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 3px rgba(27,37,64,.08)}
 .t-pink{background:linear-gradient(140deg,#fff4f9 0%,#fbd3e5 100%);color:#7d1a4b;border-color:#f6d2e2}
 .t-blue{background:linear-gradient(140deg,#f2f8ff 0%,#cfe4fb 100%);color:#174a8f;border-color:#d3e4f7}
-.t-amber{background:#fff6ea;color:#8a4508;border-color:#f6e2c6}
+.t-red{background:#ffeced;color:#b0101b;border-color:#f5c4c7}
 .t-sky{background:#eef5ff;color:#1d4f9b;border-color:#d7e5f8}
 .t-violet{background:#f5f0ff;color:#55299a;border-color:#e3d8f7}
 .t-green{background:#ecf8f2;color:#146348;border-color:#cfeadc}
@@ -1073,7 +1073,7 @@ const MockServer = (() => {
     const pick = a => a[Math.floor(rnd() * a.length)];
     const dorms = DORMS.map((name, i) => ({ id: i + 1, name, gender: dormGender(name) }));
     const users = [
-      { id: 1, username: 'kurucu', password: 'a5af6efe0ba6f3a9bb5b2a1fd8220e35', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
+      { id: 1, username: 'kurucu', password: '63e709d5157dcca0ffe29227c6a951f5', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
       { id: 2, username: 'yonetici', password: 'demo1234', full_name: 'Ali Yönetici', role: 'admin', business: null, active: 1, dorms: [] },
       { id: 3, username: 'diyetisyen', password: 'demo1234', full_name: 'Dyt. Zeynep Kaya', role: 'dietitian', business: null, active: 1, dorms: [1, 2, 3, 4] },
       { id: 4, username: 'diyetisyen2', password: 'demo1234', full_name: 'Dyt. Emre Şahin', role: 'dietitian', business: null, active: 1, dorms: [6, 7, 8] },
@@ -1593,7 +1593,7 @@ const MockServer = (() => {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
   };
   const TYPE_UI = {
-    'Sorun bildirimi': { label: T('Sorun Bildirimi'), cls: 't-amber', icon: 'alert', sub: T('Yaşadığınız bir sorunu bildirin'), q: T('Hangi konuda sorun yaşadın?') },
+    'Sorun bildirimi': { label: T('Sorun Bildirimi'), cls: 't-red', icon: 'alert', sub: T('Yaşadığınız bir sorunu bildirin'), q: T('Hangi konuda sorun yaşadın?') },
     Talep: { label: T('Talep'), cls: 't-sky', icon: 'plus', sub: T('Bir isteğinizi iletin'), q: T('Ne talep ediyorsun?') },
     Öneri: { label: T('Öneri'), cls: 't-violet', icon: 'bulb', sub: T('İyileştirme fikrinizi paylaşın'), q: T('Neyi geliştirebiliriz?') },
     Memnuniyet: { label: T('Memnuniyet'), cls: 't-green', icon: 'heart', sub: T('Olumlu deneyiminizi paylaşın'), q: T('Nelerden memnun kaldın?') }
@@ -1601,7 +1601,7 @@ const MockServer = (() => {
   // Açık tonlu renk geçişleri: liste aşağı indikçe renk biraz koyulaşır, yazı hep koyu kalır
   const PALETTE = {
     Kız: [[255, 245, 250], [248, 205, 225]], Erkek: [[244, 249, 255], [200, 223, 249]],
-    'Sorun bildirimi': [[255, 248, 238], [252, 224, 186]], Talep: [[242, 248, 255], [207, 225, 250]],
+    'Sorun bildirimi': [[255, 242, 243], [249, 200, 204]], Talep: [[242, 248, 255], [207, 225, 250]],
     Öneri: [[248, 244, 255], [226, 212, 252]], Memnuniyet: [[240, 250, 245], [200, 236, 218]]
   };
   // Liste sırasına göre açıktan koyuya renk geçişi
