@@ -920,7 +920,7 @@ a.btn-p{color:#fff}
     'Kısa bir yorum (isteğe bağlı)': 'Short comment (optional)', 'Puanı gönder': 'Send rating', 'Yurdunu seç': 'Choose your dormitory',
     'Puanın kaydedildi.': 'Your rating was saved.', 'Bu öğünü zaten puanladınız.': 'You have already rated this meal.',
     'Yalnızca bugünün veya dünün yemeği puanlanabilir.': "Only today's or yesterday's meals can be rated.",
-    '1 ile 5 arasında puan verin.': 'Choose a rating from 1 to 5.', 'Yurdunuzu seçin.': 'Choose your dormitory.',
+    '1 ile 5 arasında puan verin.': 'Choose a rating from 1 to 5.', 'Yurdunuzu seçin.': 'Choose your dormitory.', 'Adınızı ve soyadınızı yazın.': 'Enter your first and last name.',
     'Menü yükleniyor…': 'Loading menu…', 'Menü yüklenemedi.': 'Could not load the menu.',
     'Menü henüz yayınlanmadı.': 'The menu has not been published yet.', 'Bu ayın menüsü eklendiğinde burada görünecek.': "This month's menu will appear here once it is added.",
     'Tam boyut aç': 'Open full size', 'Yakınlaştırmak için menüye dokunun; parmaklarınızla kaydırabilirsiniz.': 'Tap the menu to zoom; drag to move around.',
@@ -1083,7 +1083,7 @@ const DATA = { OPTIONAL_SERVICES, DORM_SERVICES_SEED, areasFor, ALLERGENS, DEFAU
 <script>// ================= DEMO SUNUCU: gerçek sunucunun kurallarını tarayıcı içinde taklit eder =================
 const MockServer = (() => {
   const { DORMS, dormGender, DORM_SERVICES_SEED, OPTIONAL_SERVICES, areasFor, TYPES, SERVICE_AREAS, ALL_AREAS, MEALS, topicsFor, STATUSES, ROLES } = DATA;
-  const KEY = 'yss-demo-v7';
+  const KEY = 'yss-demo-v8';
   const MKEY = 'yss-demo-link-menus-v1';
   const MENU_LABEL = { kahvalti: 'Kahvaltı', aksam: 'Akşam yemeği' };
   let menus;
@@ -1103,7 +1103,7 @@ const MockServer = (() => {
     const pick = a => a[Math.floor(rnd() * a.length)];
     const dorms = DORMS.map((name, i) => ({ id: i + 1, name, gender: dormGender(name), services: DORM_SERVICES_SEED[name] || [] }));
     const users = [
-      { id: 1, username: 'kurucu', password: '7e960b049bf470b0791c7a0745cdab74', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
+      { id: 1, username: 'kurucu', password: '9bbf562a764facd7be47931de2307010', full_name: 'Kurucu Yönetici', role: 'superadmin', business: null, active: 1, dorms: [] },
       { id: 2, username: 'yonetici', password: 'demo1234', full_name: 'Ali Yönetici', role: 'admin', business: null, active: 1, dorms: [] },
       { id: 3, username: 'diyetisyen', password: 'demo1234', full_name: 'Dyt. Zeynep Kaya', role: 'dietitian', business: null, active: 1, dorms: [1, 2, 3, 4] },
       { id: 4, username: 'diyetisyen2', password: 'demo1234', full_name: 'Dyt. Emre Şahin', role: 'dietitian', business: null, active: 1, dorms: [6, 7, 8] },
@@ -1288,9 +1288,10 @@ const MockServer = (() => {
       if (![istToday(), istToday(1)].includes(body.date)) return E(400, 'Yalnızca bugünün veya dünün yemeği puanlanabilir.');
       if (!(stars >= 1 && stars <= 5)) return E(400, '1 ile 5 arasında puan verin.');
       if (!dorm) return E(400, 'Yurdunuzu seçin.');
+      const nm = clean(body.name, 100); if (nm.length < 5 || !nm.includes(' ')) return E(400, 'Adınızı ve soyadınızı yazın.');
       if (body.device && db.ratings.some(x => x.device === body.device && x.date === body.date && x.meal === body.meal)) return E(409, 'Bu öğünü zaten puanladınız.');
       let c = clean(body.comment, 300) || null; if (c && spamCheck(c)) c = null;
-      db.ratings.push({ id: db.seq.rating++, date: body.date, meal: body.meal, dorm_id: dorm.id, stars, comment: c, device: body.device || null, created_at: nowStr() });
+      db.ratings.push({ id: db.seq.rating++, date: body.date, meal: body.meal, dorm_id: dorm.id, stars, comment: c, student_name: nm, device: body.device || null, created_at: nowStr() });
       save(); return OK({ ok: true }, 201);
     }
     if (method === 'GET' && path === '/api/surveys/active') { const t = istToday(); return OK(db.surveys.filter(x => x.active && x.starts_on <= t && x.ends_on >= t)); }
@@ -1385,7 +1386,7 @@ const MockServer = (() => {
       return OK({ overall: { avg: rs.length ? rs.reduce((a, x) => a + x.stars, 0) / rs.length : null, n: rs.length },
         byDorm: grp(x => x.dorm_id + '|' + x.meal).map(g => ({ dorm_id: g.x.dorm_id, meal: g.x.meal, avg: g.s / g.n, n: g.n })),
         byDate: grp(x => x.date + '|' + x.meal).map(g => ({ date: g.x.date, meal: g.x.meal, avg: g.s / g.n, n: g.n })),
-        comments: rs.filter(x => x.comment).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100).map(x => ({ date: x.date, meal: x.meal, stars: x.stars, comment: x.comment, created_at: x.created_at, dorm: dormById(x.dorm_id).name })) });
+        comments: rs.filter(x => x.comment).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100).map(x => ({ date: x.date, meal: x.meal, stars: x.stars, comment: x.comment, created_at: x.created_at, student_name: x.student_name || null, dorm: dormById(x.dorm_id).name })) });
     }
     if (method === 'GET' && path === '/api/panel/analytics') {
       if (!staff) return E(403, 'Bu işlem için yetkiniz yok.');
@@ -2521,7 +2522,7 @@ const MockServer = (() => {
         <section class="card"><div class="card-h"><div><h2>Son 30 gün menü puanları</h2><p>${rt.overall && rt.overall.n ? `${rt.overall.n} oy` : 'Henüz oy yok'}</p></div></div>
           <div class="kv-tiles"><div><span>Genel</span><b>${rating(rt.overall && rt.overall.avg)}</b></div><div><span>Kahvaltı</span><b>${mk.n ? rating(mk.s / mk.n) : '—'}</b><small>${mk.n} oy</small></div><div><span>Akşam yemeği</span><b>${ma.n ? rating(ma.s / ma.n) : '—'}</b><small>${ma.n} oy</small></div></div></section>
         <section class="card"><div class="card-h"><div><h2>Son yorumlar</h2><p>Puanlamayla birlikte yazılan kısa yorumlar</p></div></div>
-          ${rt.comments.length ? `<ul class="comments">${rt.comments.slice(0, 30).map(c => `<li><div class="c-top"><span class="c-stars" aria-label="${c.stars}/5">${'★'.repeat(c.stars)}<span>${'★'.repeat(5 - c.stars)}</span></span><small>${esc(c.dorm)} · ${c.meal === 'kahvalti' ? 'Kahvaltı' : 'Akşam'} · ${esc(c.date.split('-').reverse().join('.'))}</small></div><p>${esc(c.comment)}</p></li>`).join('')}</ul>` : '<div class="empty">Henüz yorum yok.</div>'}</section>
+          ${rt.comments.length ? `<ul class="comments">${rt.comments.slice(0, 30).map(c => `<li><div class="c-top"><span class="c-stars" aria-label="${c.stars}/5">${'★'.repeat(c.stars)}<span>${'★'.repeat(5 - c.stars)}</span></span><small>${c.student_name ? esc(c.student_name) + ' · ' : ''}${esc(c.dorm)} · ${c.meal === 'kahvalti' ? 'Kahvaltı' : 'Akşam'} · ${esc(c.date.split('-').reverse().join('.'))}</small></div><p>${esc(c.comment)}</p></li>`).join('')}</ul>` : '<div class="empty">Henüz yorum yok.</div>'}</section>
       </div>`;
     [ch1, ch2, ch3].forEach(c => c.bind());
     $$('[data-sort]').forEach(b => b.addEventListener('click', () => { A.sort = b.dataset.sort; viewAnalysis(); }));
@@ -2901,6 +2902,7 @@ window.startMenu = () => {
       <div class="stars" role="radiogroup" aria-label="${T('Bu öğünü puanla')}">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="star" data-v="${i}" role="radio" aria-checked="false" aria-label="${i} – ${T(STAR_LBL[i - 1])}">${IC.star}</button>`).join('')}<span class="star-lbl"></span></div>
       <div class="rate-more" hidden>
         <select class="input rate-dorm" aria-label="${T('Yurdunu seç')}"></select>
+        <input class="input rate-name" maxlength="100" autocomplete="name" placeholder="${T('Adınız ve soyadınız')}" aria-label="${T('Adınız ve soyadınız')}">
         <textarea class="input rate-comment" maxlength="300" rows="2" placeholder="${T('Kısa bir yorum (isteğe bağlı)')}"></textarea>
         <button class="btn btn-primary rate-send">${T('Puanı gönder')}</button>
         <p class="error rate-err" role="alert"></p>
@@ -2925,22 +2927,24 @@ window.startMenu = () => {
           if (more.hidden) {
             const list = await getDorms(), saved = Number(store.get('yss-dorm', 0)) || 0;
             f.querySelector('.rate-dorm').innerHTML = `<option value="">${T('Yurdunu seç')}</option>` + list.map(d => `<option value="${d.id}" ${d.id === saved ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+            const nm = f.querySelector('.rate-name'); if (!nm.value) nm.value = store.get('yss-name', '') || '';
             more.hidden = false;
           }
         });
       });
       f.addEventListener('submit', async e => {
         e.preventDefault();
-        const err = f.querySelector('.rate-err'), btn = f.querySelector('.rate-send'), dormId = Number(f.querySelector('.rate-dorm').value);
+        const err = f.querySelector('.rate-err'), btn = f.querySelector('.rate-send'), dormId = Number(f.querySelector('.rate-dorm').value), name = f.querySelector('.rate-name').value.trim().replace(/\s+/g, ' ');
         err.textContent = '';
         if (!val) { err.textContent = T('1 ile 5 arasında puan verin.'); return; }
         if (!dormId) { err.textContent = T('Yurdunuzu seçin.'); return; }
+        if (name.length < 5 || !name.includes(' ')) { err.textContent = T('Adınızı ve soyadınızı yazın.'); f.querySelector('.rate-name').focus(); return; }
         btn.disabled = true;
         try {
-          const res = await fetch('/api/ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: day, meal: f.dataset.meal, dorm_id: dormId, stars: val, comment: f.querySelector('.rate-comment').value, device: device() }) });
+          const res = await fetch('/api/ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: day, meal: f.dataset.meal, dorm_id: dormId, name, stars: val, comment: f.querySelector('.rate-comment').value, device: device() }) });
           const body = await res.json().catch(() => ({}));
           if (!res.ok && res.status !== 409) throw new Error(T.msg(body.error || 'Bağlantı kurulamadı.'));
-          const r = store.get('yss-rated', {}); r[day + '|' + f.dataset.meal] = val; store.set('yss-rated', r); store.set('yss-dorm', String(dormId));
+          const r = store.get('yss-rated', {}); r[day + '|' + f.dataset.meal] = val; store.set('yss-rated', r); store.set('yss-dorm', String(dormId)); store.set('yss-name', name);
           renderDay();
         } catch (x) { err.textContent = x.message; btn.disabled = false; }
       });
